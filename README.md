@@ -12,4 +12,4 @@ scoop install nyzro
 ## Links
 
 - Main Repository & Releases: https://github.com/NyboTV/Nyzro
-- NYEO Projects Showcase: https://nyeo.eu/projekte
+- NYEO Projects Showcase: https://nyeo.eu/projects
