@@ -1,7 +1,7 @@
 {
     "version": "0.2.0",
     "description": "Pure-Rust bit-exact .nzo archiver & Desktop Studio with Reed-Solomon self-healing, SHA-256 verification, and serverless .nyzd delta patching.",
-    "homepage": "https://nyeo.eu/projekte",
+    "homepage": "https://github.com/NyboTV/Nyzro",
     "license": {
         "identifier": "Freeware",
         "url": "https://github.com/NyboTV/Nyzro/blob/main/LICENSE.md"
