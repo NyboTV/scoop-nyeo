@@ -1,5 +1,5 @@
 {
-    "version": "0.2.0",
+    "version": "0.2.4",
     "description": "Pure-Rust bit-exact .nzo archiver & Desktop Studio with Reed-Solomon self-healing, SHA-256 verification, and serverless .nyzd delta patching.",
     "homepage": "https://github.com/NyboTV/Nyzro",
     "license": {
@@ -8,8 +8,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/NyboTV/Nyzro/releases/download/v0.2.0/Nyzro-0.2.0-Windows-x64-Portable.zip",
-            "hash": "f7547ce00cde553c19e470a91b3c9d4cbb40a3d0b3ce6e1e2fe14bfbc99b71e2"
+            "url": "https://github.com/NyboTV/Nyzro/releases/download/v0.2.4/Nyzro-0.2.4-Windows-x64-Portable.zip",
+            "hash": "24a8b5959a7e5f0f972ab9f912ea5230c23efc01c95706977d1f592baaee7376"
         }
     },
     "bin": "nyzro.exe",
