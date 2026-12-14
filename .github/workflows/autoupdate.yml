@@ -1,0 +1,82 @@
+name: Auto-Update Scoop Manifests
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  autoupdate:
+    name: Sync latest NyboTV/Nyzro release to bucket/nyzro.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check latest release and update bucket/nyzro.json
+        id: sync
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import json, os, re, urllib.request
+          from pathlib import Path
+
+          headers = {"Accept": "application/vnd.github+json", "User-Agent": "scoop-nyeo-autoupdate"}
+          if os.environ.get("GH_TOKEN"):
+              headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
+
+          req = urllib.request.Request("https://api.github.com/repos/NyboTV/Nyzro/releases/latest", headers=headers)
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              rel = json.loads(resp.read().decode("utf-8"))
+
+          tag = rel.get("tag_name", "").strip()
+          latest = tag.lstrip("v")
+          if not re.match(r"^\d+\.\d+\.\d+", latest):
+              raise SystemExit(f"Unexpected latest release tag: {tag!r}")
+
+          manifest_path = Path("bucket/nyzro.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          current = manifest.get("version", "")
+
+          if current == latest:
+              print(f"bucket/nyzro.json is already up to date at {current}.")
+              raise SystemExit(0)
+
+          asset_name = f"Nyzro-{latest}-Windows-x64-Portable.zip"
+          asset_url = f"https://github.com/NyboTV/Nyzro/releases/download/v{latest}/{asset_name}"
+          sums_url = f"https://github.com/NyboTV/Nyzro/releases/download/v{latest}/SHA256SUMS.txt"
+
+          sums_req = urllib.request.Request(sums_url, headers={"User-Agent": "scoop-nyeo-autoupdate"})
+          with urllib.request.urlopen(sums_req, timeout=30) as resp:
+              sums_text = resp.read().decode("utf-8")
+
+          sha256 = None
+          for line in sums_text.splitlines():
+              parts = line.strip().split()
+              if len(parts) >= 2 and parts[-1].lstrip("*") == asset_name:
+                  sha256 = parts[0].lower()
+                  break
+
+          if not sha256 or not re.match(r"^[0-9a-f]{64}$", sha256):
+              raise SystemExit(f"Could not find valid SHA-256 for {asset_name} in {sums_url}")
+
+          manifest["version"] = latest
+          manifest["architecture"]["64bit"]["url"] = asset_url
+          manifest["architecture"]["64bit"]["hash"] = sha256
+          manifest_path.write_text(json.dumps(manifest, indent=4) + "\n", encoding="utf-8")
+
+          print(f"Updated bucket/nyzro.json: {current} -> {latest} ({sha256[:12]}...)")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"updated=true\nversion={latest}\n")
+
+      - name: Commit and push updated manifest
+        if: steps.sync.outputs.updated == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bucket/nyzro.json
+          git commit -m "nyzro: auto-update to v${{ steps.sync.outputs.version }}"
+          git push
